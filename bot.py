@@ -7,11 +7,34 @@ intents.members = True  # Botun kullanıcılarla çalışmasına ve onları banl
 intents.message_content = True
 
 bot = commands.Bot(command_prefix='!', intents=intents)
-
+@bot.event
+async def on_member_join(member):
+    # Karşılama mesajı gönderme
+    for channel in member.guild.text_channels:
+        await channel.send({member.mention})
 @bot.event
 async def on_ready():
     print(f'Giriş yapıldı:  {bot.user.name}')
+@bot.event
+@commands.has_permissions(ban_members=True)
+@bot.event
+async def on_message(message):
+    if message.author == bot.user:
+        return
 
+    if "https://" in message.content:
+        try:
+            await message.delete() # Önce kanıtı temizle
+            await message.author.ban(reason="Otomatik link koruması")
+            await message.channel.send(f"⚠️ {message.author.name} link paylaştığı için uçuruldu!")
+        except discord.Forbidden:
+            await message.channel.send("❌ Bu kullanıcıyı banlamaya yetkim yetmiyor! (Rolüm daha aşağıda olabilir)")
+        except Exception as e:
+            print(f"Hata: {e}")
+
+    # Komutların çalışması için bunu unutma!
+    await bot.process_commands(message)
+    
 @bot.command()
 async def start(ctx):
     await ctx.send("Merhaba! Ben bir sohbet yöneticisi botuyum!")
